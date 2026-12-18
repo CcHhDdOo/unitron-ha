@@ -25,6 +25,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_ATTRIBUTES,
+    ACTION_REFRESH,
+    ACTION_STREAMING,
     COMMAND_TIMEOUT,
     DEFAULT_MANUFACTURER,
     DOMAIN,
@@ -75,6 +77,22 @@ class Command:
     device: str | None = None
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     queued: datetime = field(default_factory=dt_util.utcnow)
+    # Value per side before the change was shown, to put back if the aid refuses it.
+    before: dict[str, Any] = field(default_factory=dict)
+
+    def current(self, aid: AidState) -> Any:
+        """The value this command changes, as the aid state shows it now."""
+        if (attribute := ACTION_ATTRIBUTES.get(self.action)) is not None:
+            return getattr(aid, attribute)
+        if self.action == ACTION_STREAMING and (device := aid.streaming.get(self.device or "")):
+            return device.enabled
+        return None
+
+    def restore(self, aid: AidState, value: Any) -> None:
+        if (attribute := ACTION_ATTRIBUTES.get(self.action)) is not None:
+            setattr(aid, attribute, value)
+        elif self.action == ACTION_STREAMING and (device := aid.streaming.get(self.device or "")):
+            device.enabled = value
 
     def as_json(self) -> dict[str, Any]:
         data = {"id": self.id, "action": self.action, "sides": self.sides}
@@ -113,11 +131,15 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
     @callback
     def queue(self, command: Command, apply: Callable[[AidState], None] | None = None) -> None:
         """Queue a command and show its effect right away (the next report confirms it)."""
+        for replaced in (c for c in self._queue if command.replaces(c)):
+            # The value before the first of several queued changes is the real one.
+            command.before.update(replaced.before)
         self._queue = [c for c in self._queue if not command.replaces(c)]
         self._queue.append(command)
         if apply is not None:
             for side in command.sides:
                 if aid := self.data.get(side):
+                    command.before.setdefault(side, command.current(aid))
                     apply(aid)
         self.async_set_updated_data(self.data)
 
@@ -145,6 +167,7 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
                     "Hearing aid change %s %s failed: %s",
                     command.action, command.sides, result.get("error") or "unknown error",
                 )
+                self._undo(command)
 
         for side, values in (report.get("aids") or {}).items():
             if side in SIDES and isinstance(values, dict):
@@ -162,6 +185,18 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
 
         self.async_set_updated_data(self.data)
         return [c.as_json() for c in commands]
+
+    def _undo(self, command: Command) -> None:
+        """A change the aid refused: stop showing it, and have the phone read the aids.
+
+        The value goes back to what it was before, unless something newer
+        (another change, a fresh read) has replaced it in the meantime.
+        """
+        for side, before in command.before.items():
+            if (aid := self.data.get(side)) is not None and command.current(aid) == command.value:
+                command.restore(aid, before)
+        if not any(c.action == ACTION_REFRESH for c in self._queue):
+            self._queue.append(Command(ACTION_REFRESH, list(SIDES)))
 
     def _update_aid(self, side: str, values: dict[str, Any], now: datetime) -> None:
         aid = self.data.setdefault(side, AidState())

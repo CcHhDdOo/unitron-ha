@@ -139,6 +139,12 @@ class AidSession(private val link: GattLink, private val scope: CoroutineScope) 
             throw AidException("Hearing aid refused the session (status ${identify.first})")
         }
         identity = P.parseIdentity(identify.second)
+        // Like myPhonak, subscribe to the aid's change events. Without it the aid
+        // accepted only the first change of a session and answered every later
+        // one with status 1 (reported 2026-12-18); myPhonak, subscribed, made
+        // seven changes in one session without a single rejection.
+        val (subscribe) = request(listOf(P.OP_SUBSCRIBE to P.subscribePayload(P.SUBSCRIBED_PARAMS)))
+        if (subscribe.first != P.STATUS_OK) Log.w(TAG, "Subscribe refused (status ${subscribe.first})")
         alive = true
         keepalive = scope.launch { keepAlive() }
     }

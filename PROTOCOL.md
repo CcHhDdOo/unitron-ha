@@ -41,7 +41,17 @@ on a pair of Audéo Sphere i90. Framing, CRC and opcodes are in
 - Open: notify on response + link chars, write `00 00 03 04 01 00` to the request
   char, `ff ff` to the open char, wait for the link notification, then identify
   (`00 00`, seq 0) + handshake write 0x005d.
-- The aid drops the session after ~3 s without a request (poll 0x01b0).
+- After identify + handshake, myPhonak subscribes to change events (opcode
+  0x60, `5e 00 00 00 <n> <u16 params>`; its final list is 0x2b 0x2d 0x33 0x37
+  0x3d 0x45 0x60 0x6f 0x70 0xae). The aid then sends an EVENT (address 09 08)
+  after every change, with the new value and 0x0070 counting up.
+- Several changes per session: myPhonak (subscribed) made 7 in one session
+  without a rejection. The bridge, unsubscribed, had only the first change of
+  a session accepted; later ones got status 1 until a new session (reported
+  2026-12-18). App 0.1.4 subscribes like myPhonak; confirmed on the aids 2026-12-18 (several changes in one session).
+- Keepalive: early PC tests suggested the aid drops a session after ~3 s
+  without a request (so the bridge polls 0x01b0 every 1.5 s), but the
+  2026-10-09 capture shows a subscribed myPhonak session idle for 74 s.
 - Quick reconnects are refused with `00 01 01 03`.
 
 ## Parameters

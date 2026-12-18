@@ -37,6 +37,7 @@ object Protocol {
     const val OP_IDENTIFY = 0x00
     const val OP_WRITE = 0x4E
     const val OP_READ = 0x58
+    const val OP_SUBSCRIBE = 0x60
     const val OP_READ_TABLE = 0x62
     const val STATUS_OK = 0x00
 
@@ -176,6 +177,20 @@ object Protocol {
     fun readPayload(param: Int) = u16(param)
 
     fun writePayload(param: Int, value: ByteArray) = u16(param) + value
+
+    /**
+     * Parameters myPhonak subscribes to at the end of its session start
+     * (2026-10-09 capture, seq 28): program, 0x2d, volume, 0x37, 0x3d, muted,
+     * 0x60, the change counters 0x6f/0x70 and battery. The aid then reports every
+     * change as an event (address 09 08).
+     */
+    val SUBSCRIBED_PARAMS = listOf(0x2B, 0x2D, 0x33, 0x37, 0x3D, 0x45, 0x60, 0x6F, 0x70, 0xAE)
+
+    fun subscribePayload(params: List<Int>): ByteArray {
+        var payload = hex("5e000000") + byteArrayOf(params.size.toByte())
+        for (p in params) payload += u16(p)
+        return payload
+    }
 
     fun tablePayload(table: Int, offset: Int, count: Int) =
         u16(table) + u16(offset) + byteArrayOf(count.toByte())

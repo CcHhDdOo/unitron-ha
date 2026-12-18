@@ -61,6 +61,10 @@ class MainActivity : Activity() {
             text = "Phonak Bridge"
             textSize = 24f
         })
+        column.addView(TextView(this).apply {
+            text = "Version ${BuildConfig.VERSION_NAME}"
+            textSize = 12f
+        })
         label("1. Home Assistant webhook URL (shown when you add the Phonak integration)")
         val urlRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         url = EditText(this).apply {

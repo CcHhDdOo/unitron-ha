@@ -72,6 +72,15 @@ class ProtocolTest {
     }
 
     @Test
+    fun subscribeLikeMyPhonak() {
+        // myPhonak's last subscribe at session start, 2026-10-09 16:08:06 (seq 28).
+        assertEquals(
+            "5e 00 00 00 0a 2b 00 2d 00 33 00 37 00 3d 00 45 00 60 00 6f 00 70 00 ae 00",
+            P.subscribePayload(P.SUBSCRIBED_PARAMS).toHex(),
+        )
+    }
+
+    @Test
     fun volumeIsClampedToTheVerifiedRange() {
         assertEquals("b1 00 01 fd 01", P.volumePayload(-3).toHex())
         assertEquals("b1 00 01 02 01", P.volumePayload(2).toHex())
