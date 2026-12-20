@@ -100,7 +100,7 @@ class PhonakSound(PhonakEntity, SelectEntity, RestoreEntity):
         if mode is None:
             raise HomeAssistantError(f"Unknown sound mode {option}")
         if (data := self.aid) is not None and data.program not in (None, PROGRAM_AUTOMATIC):
-            # The Unitron app offers the sound modes only in the Automatic program.
+            # Unitron Remote Plus offers the sound modes only in the Automatic program.
             raise HomeAssistantError("The sound can only be changed in the Automatic program")
 
         def update(data: AidState) -> None:

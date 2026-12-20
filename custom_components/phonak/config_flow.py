@@ -31,7 +31,7 @@ class PhonakConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_show_form(step_id="user")
         webhook_id = webhook.async_generate_id()
         return self.async_create_entry(
-            title="Phonak hearing aids",
+            title="Unitron hearing aids",
             data={CONF_WEBHOOK_ID: webhook_id},
             description_placeholders={"webhook_url": webhook_url(self.hass, webhook_id)},
         )

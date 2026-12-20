@@ -27,8 +27,8 @@ MAX_RETRIES = 2  # Unitron: retry a failed change (e.g. "Disconnected (status 14
 DEFAULT_MANUFACTURER = "Sonova (Unitron)"
 
 # Program ids of one Unitron fitting, read from the aid after picking each
-# program in the Unitron Remote app (ids are per fitting: yours may differ, see
-# README). Order as in the Unitron app. Switching is a direct write of 0x00b0,
+# program in the Unitron Remote Plus app (ids are per fitting: yours may differ, see
+# README). Order as in the Unitron Remote Plus app. Switching is a direct write of 0x00b0,
 # which needs the Unitron Bridge app from this repository.
 PROGRAM_AUTOMATIC = 0x00
 PROGRAM_STREAMING = 0x07  # Phonak: entered by the aid itself while audio is streamed

@@ -19,13 +19,13 @@ This fork drops the myPhonak way of switching programs, which Unitron aids rejec
 - **Program**: Automatic, Restaurant, Television, Transportation, Outdoors,
   Live Music, Café (the ids of one fitting, see [Programs](#programs))
 - **Sound** (new): Normal / Comfort / Clarity of the Automatic program, as in
-  the Unitron Remote app
+  the Unitron Remote Plus app
 - A **media player** for both ears, as in the original
 
 ## Differences from phonak-ha
 | | phonak-ha | this fork |
 |---|---|---|
-| Program switch | myPhonak path (program slot in a settings session) | one direct write `0x00b0 = 00 <id>`, as the Unitron Remote app does; Unitron aids reject the slot path with status 1 |
+| Program switch | myPhonak path (program slot in a settings session) | one direct write `0x00b0 = 00 <id>`, as the Unitron Remote Plus app does; Unitron aids reject the slot path with status 1 |
 | Sound mode | – | `0x012b = 01 <mode>` (write-only; Home Assistant shows the last one set) |
 | Program names | Phonak fitting | Unitron fitting; `0x04` = streaming from the phone (entered by the aid, not selectable) |
 | Changes in a row | sent together | controls lock until the aid confirmed the last change (Unitron accepts one change per bridge session), failed changes are retried twice |
@@ -51,7 +51,8 @@ install both.
    **Configure** later). If it shows only `/api/webhook/…`, put your Home
    Assistant URL in front, e.g. `https://xxxx.ui.nabu.casa/api/webhook/…`.
 2. Open the **Unitron Bridge** app, allow nearby devices (Bluetooth) and
-   notifications, paste the webhook URL and check the hearing aid(s) it lists.
+   notifications, paste the webhook URL and pick your hearing aid(s) (named
+   `LE_L-…` / `LE_R-…`, as in the Unitron Remote Plus app under My devices).
 3. Tap **Save & start**, then **Allow running in the background**. On some
    phones also set Settings → Apps → Unitron Bridge → Battery → **Unrestricted**.
 
@@ -66,13 +67,13 @@ phone that is already paired with them:
 hearing aid(s) ⇄ Bluetooth LE ⇄ Unitron Bridge on the phone ⇄ HTTPS webhook ⇄ Home Assistant
 ```
 
-The app checks in every 30 s (adjustable), picks up the changes made in Home
+The app checks in every 30 s (set in the app), picks up the changes made in Home
 Assistant, runs them on the aids and reports back; every 5 minutes (or on
 **Read hearing aids now**) it reads the aids. Details and the media player are
 described in the [original README](https://github.com/ijustlikeit/phonak-ha#readme).
 
-## The Unitron Remote app
-Like myPhonak, the Unitron Remote app holds the hearing aids while it runs,
+## The Unitron Remote Plus app
+Like myPhonak, the Unitron Remote Plus app holds the hearing aids while it runs,
 even in the background (**Stay connected**), and the bridge then gets "myPhonak
 is using the hearing aids" or "Sonova service not found". After using it,
 **force stop** it (App info → Force stop). You still need it for things this
@@ -94,15 +95,15 @@ Program ids are part of each fitting, so yours may differ. The ones in
 | Streaming from phone (not selectable) | `0x04` |
 
 A program Home Assistant doesn't know shows as `Program 0x..`. To find your
-ids: pick a program in the Unitron app, force stop the app, press **Read
+ids: pick a program in the Unitron Remote Plus app, force stop the app, press **Read
 hearing aids now** in Home Assistant, note the id the program entity shows,
 then add it to `PROGRAM_NAMES` and restart Home Assistant. Issues or pull
 requests with other fittings are welcome.
 
 ## Tested with
 - One Unitron rechargeable hearing aid (left ear only), fitted by an audiologist
-- Google Pixel 9a (Android)
-- Unitron Remote app from Google Play
+- Google Pixel 9a with GrapheneOS
+- Unitron Remote Plus app
 - Home Assistant 2026.10
 
 Two hearing aids should work as in the original, but that hasn't been tried.

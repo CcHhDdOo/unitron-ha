@@ -57,7 +57,7 @@ class PhonakMediaPlayer(CoordinatorEntity[PhonakCoordinator], MediaPlayerEntity)
     """Both hearing aids as one player. Volume and mute go to both ears."""
 
     _attr_has_entity_name = True
-    _attr_name = None  # the device name: "Phonak hearing aids"
+    _attr_name = None  # the device name: "Unitron hearing aids"
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
     _attr_supported_features = (
         MediaPlayerEntityFeature.VOLUME_SET
@@ -73,7 +73,7 @@ class PhonakMediaPlayer(CoordinatorEntity[PhonakCoordinator], MediaPlayerEntity)
         self._attr_unique_id = f"{entry_id}_pair_media_player"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry_id}_pair")},
-            name="Phonak hearing aids",
+            name="Unitron hearing aids",
             manufacturer=DEFAULT_MANUFACTURER,
         )
 

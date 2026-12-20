@@ -1,6 +1,6 @@
 """State of a pair of Phonak hearing aids, as reported by the phone app.
 
-Home Assistant never talks to the aids itself. The Phonak Bridge app on the
+Home Assistant never talks to the aids itself. The bridge app on the
 phone (which is LE-bonded with both aids, like myPhonak) reads them and POSTs
 the values to this integration's webhook. The reply to every POST carries the
 commands queued since the previous one, so a change made here reaches the aids

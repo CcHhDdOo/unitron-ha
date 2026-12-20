@@ -89,7 +89,7 @@ use myPhonak, then `adb bugreport x.zip`; the log is `FS/data/log/bt/btsnoop_hci
 Decode with `py -3.14 tools/sonova_decode.py <log>` (timestamps are phone local time).
 
 ## Unitron (fork notes, 2026-12)
-From an HCI snoop log of the Unitron Remote app with one Unitron aid (same
+From an HCI snoop log of the Unitron Remote Plus app with one Unitron aid (same
 framing, CRC and session as above; only the differences):
 
 - **Program switch:** one write `b0 00 00 <id>` (`0x00b0 = 00 <id>`) for every

@@ -73,7 +73,7 @@ class PhonakBridgeEntity(CoordinatorEntity[PhonakCoordinator]):
         self._attr_unique_id = f"{entry_id}_bridge_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry_id}_bridge")},
-            name="Phonak Bridge",
-            manufacturer="Phonak Bridge",
+            name="Unitron Bridge",
+            manufacturer="Unitron Bridge",
             sw_version=coordinator.app_version,
         )

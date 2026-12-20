@@ -83,7 +83,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: PhonakConfigEntry) -> 
     if entry.version < 3:
         _LOGGER.error(
             "Phonak entry '%s' is from a Bluetooth version of this integration. "
-            "Delete it and add Phonak Hearing Aids again to get a webhook for the phone app",
+            "Delete it and add the integration again to get a webhook for the phone app",
             entry.title,
         )
         return False

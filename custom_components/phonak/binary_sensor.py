@@ -25,7 +25,7 @@ async def async_setup_entry(
 
 
 class PhonakPhoneConnected(PhonakBridgeEntity, BinarySensorEntity):
-    """On while the Phonak Bridge app has checked in recently."""
+    """On while the bridge app has checked in recently."""
 
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
