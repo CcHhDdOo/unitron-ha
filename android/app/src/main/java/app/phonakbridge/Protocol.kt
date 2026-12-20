@@ -60,6 +60,7 @@ object Protocol {
     const val PARAM_SETTINGS_STAGE = 0x0023
     const val PARAM_SETTINGS_COMMIT = 0x0025
     const val PARAM_KEEPALIVE = 0x01B0 // what myPhonak polls every 2 s
+    const val PARAM_SOUND = 0x012B // Unitron: write 01, mode (0 Normal, 1 Comfort, 2 Clarity)
 
     const val TABLE_PAIRED_NAMES = 0x01BE // 59-byte rows: type, addr, 00 01, addr, name[43], flag
     const val TABLE_STREAMING = 0x01D5 // 9-byte rows: addr, 00 01, enabled
@@ -213,21 +214,20 @@ object Protocol {
         writePayload(PARAM_SETTINGS_SESSION, hex("0001")),
     )
 
-    /** Payloads to switch program, in the batches myPhonak sends to each aid. */
-    fun programWrites(program: Int, counter: Int): List<List<ByteArray>> {
-        if (program == PROGRAM_AUTOMATIC) {
-            return listOf(listOf(writePayload(PARAM_AUTOMATIC, ByteArray(0)),
-                writePayload(PARAM_SET_PROGRAM, ByteArray(2))))
-        }
-        if (program in FITTED_PROGRAMS) {
-            return listOf(listOf(writePayload(PARAM_SET_PROGRAM, byteArrayOf(0, program.toByte()))))
-        }
-        // Programs created in the app are first put in a slot, inside a settings session.
-        val slot = writePayload(PARAM_PROGRAM_SLOT,
-            byteArrayOf(0, 1, program.toByte()) + ByteArray(13) { 0xFF.toByte() })
-        val writes = settingsWrites(PARAM_SET_PROGRAM, byteArrayOf(0, program.toByte()),
-            counter and 0xFFFF, listOf(slot))
-        return listOf(writes.subList(0, 3), writes.subList(3, 5), writes.subList(5, writes.size))
+    /**
+     * Payloads to switch program (Unitron build): the Unitron Remote app switches
+     * every fitted program, Automatic included, with one direct write
+     * 0x00b0 = 00 <id> (HCI capture 2026-12-11: b0 00 00 00 / 00 21 / 00 22).
+     * The myPhonak slot path (0x0116 in a settings session) is not used here.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun programWrites(program: Int, counter: Int): List<List<ByteArray>> =
+        listOf(listOf(writePayload(PARAM_SET_PROGRAM, byteArrayOf(0, program.toByte()))))
+
+    /** Unitron sound mode, as the Unitron Remote app writes it (capture: 2b 01 01 00/01/02). */
+    fun soundPayload(mode: Int): ByteArray {
+        require(mode in 0..2) { "Sound mode $mode outside 0..2" }
+        return writePayload(PARAM_SOUND, byteArrayOf(1, mode.toByte()))
     }
 
     fun signed(value: Int) = if (value > 127) value - 256 else value

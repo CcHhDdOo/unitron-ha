@@ -23,6 +23,8 @@ async def async_setup_entry(
 class PhonakVolume(PhonakEntity, NumberEntity):
     """Volume relative to the fitted default. Each ear is set separately."""
 
+    _lock_while_busy = True
+
     _attr_native_min_value = MIN_VOLUME
     _attr_native_max_value = MAX_VOLUME
     _attr_native_step = 1

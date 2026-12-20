@@ -48,17 +48,10 @@ class ProtocolTest {
 
     @Test
     fun programWrites() {
-        // Restaurant at 16:09:42, change counter 1.
-        assertEquals(
-            listOf(
-                listOf("21 00 01 01", "23 00 00", "25 00 00 01 00 00 00"),
-                listOf("16 01 00 01 23" + " ff".repeat(13), "b0 00 00 23"),
-                listOf("25 00 02 00 00 00 00", "23 00 01", "21 00 00 01"),
-            ),
-            P.programWrites(0x23, 1).map { batch -> batch.map { it.toHex() } },
-        )
-        assertEquals(listOf(listOf("b0 00 00 01")), P.programWrites(0x01, 9).map { b -> b.map { it.toHex() } })
-        assertEquals(listOf(listOf("a6 00", "b0 00 00 00")), P.programWrites(0x00, 9).map { b -> b.map { it.toHex() } })
+        fun w(id: Int) = P.programWrites(id, 9).map { b -> b.map { it.toHex() } }
+        assertEquals(listOf(listOf("b0 00 00 00")), w(0x00))
+        assertEquals(listOf(listOf("b0 00 00 21")), w(0x21))
+        assertEquals(listOf(listOf("b0 00 00 22")), w(0x22))
     }
 
     @Test
@@ -95,5 +88,11 @@ class ProtocolTest {
         assertEquals("56 34 12 3c 28 80", P.parseAddress("80:28:3C:12:34:56").toHex())
         val row = P.hex("5634123c2880") + P.hex("0001") + byteArrayOf(1)
         assertEquals(mapOf("80:28:3C:12:34:56" to true), P.parseStreaming(row + ByteArray(9)))
+    }
+
+    @Test
+    fun soundPayload() {
+        assertEquals("2b 01 01 00", P.soundPayload(0).toHex())
+        assertEquals("2b 01 01 02", P.soundPayload(2).toHex())
     }
 }

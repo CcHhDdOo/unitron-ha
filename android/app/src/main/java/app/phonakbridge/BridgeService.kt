@@ -145,7 +145,7 @@ class BridgeService : Service() {
             PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_bridge)
-            .setContentTitle("Phonak Bridge")
+            .setContentTitle("Unitron Bridge")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

@@ -15,7 +15,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
-        android:label="Phonak Bridge"
+        android:label="Unitron Bridge"
         android:theme="@android:style/Theme.DeviceDefault.DayNight"
         android:usesCleartextTraffic="true">
 

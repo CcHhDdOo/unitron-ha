@@ -20,12 +20,15 @@ import uuid
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_ATTRIBUTES,
     ACTION_REFRESH,
+    BUSY_TIMEOUT,
+    MAX_RETRIES,
     ACTION_STREAMING,
     COMMAND_TIMEOUT,
     DEFAULT_MANUFACTURER,
@@ -62,6 +65,7 @@ class AidState:
     muted: bool | None = None
     auto_on: bool | None = None
     tap_control: bool | None = None
+    sound: int | None = None  # Unitron: last sound mode set (the aid doesn't report it)
     streaming: dict[str, StreamingDevice] = field(default_factory=dict)
     updated: datetime | None = None  # last successful read
     error: str | None = None  # why the last read failed, if it did
@@ -79,6 +83,7 @@ class Command:
     queued: datetime = field(default_factory=dt_util.utcnow)
     # Value per side before the change was shown, to put back if the aid refuses it.
     before: dict[str, Any] = field(default_factory=dict)
+    tries: int = 0  # retries after a failure
 
     def current(self, aid: AidState) -> Any:
         """The value this command changes, as the aid state shows it now."""
@@ -119,6 +124,7 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
         self.app_version: str | None = None
         self._queue: list[Command] = []
         self._sent: dict[str, Command] = {}  # handed to the phone, result pending
+        self._busy_unlock: Callable[[], None] | None = None
 
     @property
     def phone_connected(self) -> bool:
@@ -127,6 +133,20 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
     @property
     def pending(self) -> int:
         return len(self._queue) + len(self._sent)
+
+    @property
+    def busy(self) -> bool:
+        """A change is on its way to the aid, so controls are locked.
+
+        The Unitron aid accepts only one change per bridge session; a second one
+        sent with it is rejected. Controls stay locked until the phone reports the
+        result, at most BUSY_TIMEOUT so a vanished phone can't lock them for good.
+        """
+        now = dt_util.utcnow()
+        return any(
+            c.action != ACTION_REFRESH and now - c.queued < BUSY_TIMEOUT
+            for c in [*self._queue, *self._sent.values()]
+        )
 
     @callback
     def queue(self, command: Command, apply: Callable[[AidState], None] | None = None) -> None:
@@ -142,6 +162,7 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
                     command.before.setdefault(side, command.current(aid))
                     apply(aid)
         self.async_set_updated_data(self.data)
+        self._schedule_unlock()
 
     @callback
     def handle_report(self, report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -167,6 +188,23 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
                     "Hearing aid change %s %s failed: %s",
                     command.action, command.sides, result.get("error") or "unknown error",
                 )
+                if command.action == ACTION_REFRESH:
+                    # Don't queue another read right away: _undo would, and while
+                    # another app holds the aid that loops every check-in.
+                    continue
+                # Retry failures (e.g. "Disconnected (status 147)") up to
+                # MAX_RETRIES times unless a newer change of the same kind waits;
+                # only then show the old value again (_undo).
+                if (command.action != ACTION_REFRESH
+                        and not any(command.replaces(c) for c in self._queue)
+                        and command.tries < MAX_RETRIES
+                        and now - command.queued <= COMMAND_TIMEOUT):
+                    _LOGGER.info("Retrying hearing aid change %s %s", command.action, command.sides)
+                    self._queue.append(Command(
+                        command.action, command.sides, command.value, command.device,
+                        queued=command.queued, before=command.before, tries=command.tries + 1,
+                    ))
+                    continue
                 self._undo(command)
 
         for side, values in (report.get("aids") or {}).items():
@@ -184,7 +222,22 @@ class PhonakCoordinator(DataUpdateCoordinator[dict[str, AidState]]):
         self._sent.update((c.id, c) for c in commands)
 
         self.async_set_updated_data(self.data)
+        self._schedule_unlock()
         return [c.as_json() for c in commands]
+
+    @callback
+    def _schedule_unlock(self) -> None:
+        """Refresh the entities when the busy lock would run out."""
+        if self._busy_unlock is not None:
+            self._busy_unlock()
+            self._busy_unlock = None
+        if self.busy:
+            self._busy_unlock = async_call_later(self.hass, BUSY_TIMEOUT, self._unlock)
+
+    @callback
+    def _unlock(self, _now: datetime) -> None:
+        self._busy_unlock = None
+        self.async_set_updated_data(self.data)
 
     def _undo(self, command: Command) -> None:
         """A change the aid refused: stop showing it, and have the phone read the aids.

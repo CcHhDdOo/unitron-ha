@@ -270,6 +270,11 @@ class AidSession(private val link: GattLink, private val scope: CoroutineScope) 
                     P.le16(counterReply.second, 0) else 0
                 for (batch in P.programWrites(program, counter)) write(batch)
             }
+            "sound" -> {
+                val mode = (command.value as? Number)?.toInt() ?: throw AidException("No sound mode given")
+                if (mode !in 0..2) throw AidException("Sound mode $mode outside 0..2")
+                write(listOf(P.soundPayload(mode)))
+            }
             "mute" -> {
                 val audible = if (flag(command)) 0 else 1
                 write(listOf(P.writePayload(P.PARAM_SET_AUDIBLE, byteArrayOf(1, audible.toByte()))))

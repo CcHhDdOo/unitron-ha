@@ -71,6 +71,8 @@ async def async_setup_entry(
 class PhonakSwitch(PhonakEntity, SwitchEntity):
     """A boolean hearing aid setting."""
 
+    _lock_while_busy = True
+
     entity_description: PhonakSwitchDescription
 
     def __init__(
@@ -100,6 +102,8 @@ class PhonakSwitch(PhonakEntity, SwitchEntity):
 
 class PhonakStreamingSwitch(PhonakEntity, SwitchEntity):
     """Whether one paired phone/PC may stream audio to the hearing aid."""
+
+    _lock_while_busy = True
 
     _attr_entity_category = EntityCategory.CONFIG
 

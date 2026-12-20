@@ -38,6 +38,9 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "sound": {
+        "name": "Sound"
       }
     },
     "number": {

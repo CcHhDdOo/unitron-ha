@@ -1,17 +1,17 @@
 {
   "domain": "phonak",
-  "name": "Phonak Hearing Aids",
+  "name": "Unitron Hearing Aids (phonak-ha fork)",
   "codeowners": [
-    "@ijustlikeit"
+    "@CcHhDdOo"
   ],
   "config_flow": true,
   "dependencies": [
     "webhook"
   ],
-  "documentation": "https://github.com/ijustlikeit/phonak-ha",
+  "documentation": "https://github.com/CcHhDdOo/unitron-ha",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/ijustlikeit/phonak-ha/issues",
+  "issue_tracker": "https://github.com/CcHhDdOo/unitron-ha/issues",
   "requirements": [],
-  "version": "0.5.1"
+  "version": "0.5.1-unitron.2"
 }

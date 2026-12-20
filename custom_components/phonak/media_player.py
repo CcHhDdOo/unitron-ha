@@ -84,7 +84,8 @@ class PhonakMediaPlayer(CoordinatorEntity[PhonakCoordinator], MediaPlayerEntity)
 
     @property
     def available(self) -> bool:
-        return bool(self._aids())
+        # Locked while a change is on its way.
+        return bool(self._aids()) and not self.coordinator.busy
 
     @property
     def state(self) -> MediaPlayerState | None:

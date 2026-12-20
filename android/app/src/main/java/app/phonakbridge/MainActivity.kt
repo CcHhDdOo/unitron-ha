@@ -58,7 +58,7 @@ class MainActivity : Activity() {
         })
 
         column.addView(TextView(this).apply {
-            text = "Phonak Bridge"
+            text = "Unitron Bridge"
             textSize = 24f
         })
         column.addView(TextView(this).apply {

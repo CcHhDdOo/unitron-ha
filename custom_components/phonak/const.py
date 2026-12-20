@@ -19,19 +19,29 @@ PHONE_TIMEOUT = timedelta(minutes=3)
 # phone are out of reach, and a stale volume change would only surprise).
 COMMAND_TIMEOUT = timedelta(minutes=10)
 
-DEFAULT_MANUFACTURER = "Sonova (Phonak)"
+# Unitron: controls stay locked while a change is on its way (the aid accepts
+# only one change per bridge session), at most this long.
+BUSY_TIMEOUT = timedelta(seconds=75)
+MAX_RETRIES = 2  # Unitron: retry a failed change (e.g. "Disconnected (status 147)") this often
 
-# Program ids seen on the user's aids (2026-10-09 capture). The names live in
-# the myPhonak app; the aid only knows the ids.
-PROGRAM_STREAMING = 0x07  # entered by the aid itself while audio is streamed
+DEFAULT_MANUFACTURER = "Sonova (Unitron)"
+
+# Program ids of one Unitron fitting, read from the aid after picking each
+# program in the Unitron Remote app (ids are per fitting: yours may differ, see
+# README). Order as in the Unitron app. Switching is a direct write of 0x00b0,
+# which needs the Unitron Bridge app from this repository.
+PROGRAM_AUTOMATIC = 0x00
+PROGRAM_STREAMING = 0x07  # Phonak: entered by the aid itself while audio is streamed
+PROGRAM_STREAMING_UNITRON = 0x04  # Unitron: entered by the aid itself while the phone streams audio
 PROGRAM_NAMES = {
-    0x00: "Automatic",
-    0x01: "Speech in loud noise",
-    0x23: "Restaurant",
-    0x2B: "Music",
-    0x1F: "TV",
-    0x20: "Calm situation backyard",
-    PROGRAM_STREAMING: "Bluetooth streaming & Mic",
+    PROGRAM_AUTOMATIC: "Automatic",
+    0x21: "Restaurant",
+    0x1E: "Television",
+    0x1F: "Transportation",
+    0x23: "Outdoors",
+    0x20: "Live Music",
+    0x22: "Café",
+    PROGRAM_STREAMING_UNITRON: "Streaming from phone",  # not selectable
 }
 
 # 0 is the fitted default (the middle of the myPhonak slider). Limited to what
@@ -49,10 +59,16 @@ ACTION_AUTO_ON = "auto_on"  # value: bool
 ACTION_TAP_CONTROL = "tap_control"  # value: bool, this ear only
 ACTION_STREAMING = "streaming"  # device: paired address, value: bool
 ACTION_REFRESH = "refresh"  # read the aids now
+ACTION_SOUND = "sound"  # Unitron: value 0 Normal, 1 Comfort, 2 Clarity
 ACTION_ATTRIBUTES = {
     ACTION_VOLUME: "volume",
     ACTION_PROGRAM: "program",
     ACTION_MUTE: "muted",
     ACTION_AUTO_ON: "auto_on",
     ACTION_TAP_CONTROL: "tap_control",
+    ACTION_SOUND: "sound",
 }
+
+# Unitron sound mode of the Automatic program. Write-only: the aid doesn't report
+# it, so Home Assistant shows the last one set (kept across restarts).
+SOUND_NAMES = {0: "Normal", 1: "Comfort", 2: "Clarity"}

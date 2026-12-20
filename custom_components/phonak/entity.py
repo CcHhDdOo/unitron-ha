@@ -39,7 +39,12 @@ class PhonakEntity(CoordinatorEntity[PhonakCoordinator]):
     def available(self) -> bool:
         # The phone often can't reach the aids (out of range, in the charger),
         # so keep showing the last values instead of flapping to unavailable.
+        if self._lock_while_busy and self.coordinator.busy:
+            return False  # locked until the last change is confirmed
         return self.aid is not None and self.aid.updated is not None
+
+    # Controls set this so they are greyed out while a change is on its way.
+    _lock_while_busy = False
 
     def send(
         self,

@@ -87,3 +87,21 @@ after confirming the range, e.g. from a myPhonak capture at the slider's ends.
 Phone: Developer options → Enable Bluetooth HCI snoop log, toggle Bluetooth,
 use myPhonak, then `adb bugreport x.zip`; the log is `FS/data/log/bt/btsnoop_hci.log`.
 Decode with `py -3.14 tools/sonova_decode.py <log>` (timestamps are phone local time).
+
+## Unitron (fork notes, 2026-12)
+From an HCI snoop log of the Unitron Remote app with one Unitron aid (same
+framing, CRC and session as above; only the differences):
+
+- **Program switch:** one write `b0 00 00 <id>` (`0x00b0 = 00 <id>`) for every
+  fitted program, Automatic included. The myPhonak slot path (`0x0116` inside a
+  settings session) is rejected with status 1.
+- **Sound mode** of the Automatic program (Normal / Comfort / Clarity): write
+  `2b 01 01 <mode>` (`0x012b = 01 <mode>`, mode 0/1/2). Not readable; the aid
+  keeps it across program changes.
+- **Program ids** of that fitting: Automatic `0x00`, Restaurant `0x21`,
+  Television `0x1e`, Transportation `0x1f`, Outdoors `0x23`, Live Music `0x20`,
+  Café `0x22`. While the phone streams audio the aid switches to `0x04` by
+  itself and back afterwards.
+- One change per bridge session: a second write in the same session is
+  rejected, so the integration waits for the result before sending the next.
+- Volume (`0x00b1`), mute (`0x00b6`) and battery work as described above.
