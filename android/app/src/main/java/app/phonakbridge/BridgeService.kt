@@ -8,6 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -38,6 +42,20 @@ class BridgeService : Service() {
     private var loop: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
+    /**
+     * Sound from the phone (alarm, notification, call) streamed to a muted aid
+     * unmutes it, and the aid doesn't tell anyone (seen on the Unitron,
+     * 2026-12-21). So note when the phone starts or stops playing something
+     * and, while an aid was last read as muted, read again shortly after.
+     */
+    @Volatile private var soundAt = 0L
+    private val audioCallback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            soundAt = SystemClock.elapsedRealtime()
+        }
+    }
+    private var audioRegistered = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,11 +67,18 @@ class BridgeService : Service() {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PhonakBridge:loop")
                 .apply { acquire() }
         }
+        if (!audioRegistered) {
+            getSystemService(AudioManager::class.java)
+                .registerAudioPlaybackCallback(audioCallback, Handler(Looper.getMainLooper()))
+            audioRegistered = true
+        }
         if (loop?.isActive != true) loop = scope.launch { run() }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        if (audioRegistered) getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(audioCallback)
+        audioRegistered = false
         scope.cancel()
         wakeLock?.release()
         wakeLock = null
@@ -65,6 +90,9 @@ class BridgeService : Service() {
         val bridge = Bridge(this, scope)
         BridgeLog.add("Started")
         var lastRead = 0L
+        var muted = false // an aid was muted at the last read
+        fun soundSinceRead() = muted && soundAt > lastRead &&
+            SystemClock.elapsedRealtime() - soundAt >= SOUND_READ_DELAY_MS
         var commands = emptyList<Command>()
         var unsentAids: JSONObject? = null
         val unsentResults = JSONArray()
@@ -72,8 +100,13 @@ class BridgeService : Service() {
             while (scope.isActive) {
                 val settings = Settings.load(this)
                 val now = SystemClock.elapsedRealtime()
-                if (commands.isNotEmpty() || lastRead == 0L || now - lastRead >= settings.readSeconds * 1000L) {
+                if (commands.isNotEmpty() || lastRead == 0L || now - lastRead >= settings.readSeconds * 1000L ||
+                    soundSinceRead()) {
+                    if (commands.isEmpty() && soundSinceRead()) BridgeLog.add("Sound on the phone: reading the muted aids")
                     val result = bridge.cycle(settings, commands)
+                    val read = result.aids.keys().asSequence().map { result.aids.optJSONObject(it) }
+                        .filter { it != null && it.has("muted") }.toList()
+                    if (read.isNotEmpty()) muted = read.any { it!!.optBoolean("muted") }
                     unsentAids = result.aids
                     for (i in 0 until result.results.length()) unsentResults.put(result.results.get(i))
                     lastRead = SystemClock.elapsedRealtime()
@@ -96,7 +129,10 @@ class BridgeService : Service() {
                     updateNotification("Can't reach Home Assistant")
                 }
                 // Run the changes right away; otherwise wait for the next check-in.
-                if (commands.isEmpty()) delay(settings.checkInSeconds * 1000L)
+                if (commands.isEmpty()) {
+                    val until = SystemClock.elapsedRealtime() + settings.checkInSeconds * 1000L
+                    while (SystemClock.elapsedRealtime() < until && !soundSinceRead()) delay(1000L)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -159,6 +195,8 @@ class BridgeService : Service() {
     companion object {
         private const val CHANNEL = "bridge"
         private const val NOTIFICATION_ID = 1
+        // Read this long after the phone's sound started or stopped.
+        private const val SOUND_READ_DELAY_MS = 8_000L
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, BridgeService::class.java))

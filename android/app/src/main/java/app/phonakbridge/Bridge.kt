@@ -116,7 +116,7 @@ class AidConnection(
             // encrypt it with the bond myPhonak created.
             if (link.characteristic(Protocol.SECURE_CHAR) == null) {
                 // Seen while myPhonak was connecting too; a wrong device has none either.
-                throw AidException("Sonova service not found (myPhonak busy, or not a hearing aid's LE device)")
+                throw AidException("Sonova service not found (Unitron app busy, or not a hearing aid's LE device)")
             }
             try {
                 link.read(Protocol.SECURE_CHAR)

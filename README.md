@@ -101,7 +101,8 @@ then add it to `PROGRAM_NAMES` and restart Home Assistant. Issues or pull
 requests with other fittings are welcome.
 
 ## Tested with
-- One Unitron rechargeable hearing aid (left ear only), fitted by an audiologist
+- One Unitron rechargeable hearing aid (left ear only), fitted by an audiologist;
+  it reports model code `067-6592` and firmware `1.0.8.0` over Bluetooth
 - Google Pixel 9a with GrapheneOS
 - Unitron Remote Plus app
 - Home Assistant 2026.10
@@ -114,6 +115,9 @@ Other Unitron models of the same generation probably work too; reports welcome.
   programs and come back to Automatic.
 - In the charger the aid stops answering the bridge at around 90 %, so a
   "fully charged" value usually never arrives.
+- Sound from the phone (alarm, notification, call, media) unmutes the aid.
+  The bridge notices the sound and reads the aid again shortly after, so HA
+  shows "not muted" about 15 s later. Mute again afterwards if you want it.
 - A change reaches the aid at the phone's next check-in, and the next change
   waits until the aid confirmed it (about 10–30 s).
 

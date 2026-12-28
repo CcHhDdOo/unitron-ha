@@ -101,7 +101,14 @@ framing, CRC and session as above; only the differences):
 - **Program ids** of that fitting: Automatic `0x00`, Restaurant `0x21`,
   Television `0x1e`, Transportation `0x1f`, Outdoors `0x23`, Live Music `0x20`,
   Café `0x22`. While the phone streams audio the aid switches to `0x04` by
-  itself and back afterwards.
+  itself and back to the previous program afterwards (verified 2026-12-28:
+  read back `0x04` while the phone was playing speech, Automatic again after).
+- **Phone audio lifts mute.** Any sound streamed from the phone (alarm,
+  notification, call, media) unmutes the aid, and it stays unmuted afterwards.
+  The aid sends no event the bridge sees, so the change only shows at the next
+  read. Bridge 0.1.5-unitron3 watches Android's audio playback and, while an aid
+  was last read as muted, reads it about 8 s after the phone starts or stops
+  playing (seen in HA 14–15 s after the sound started).
 - One change per bridge session: a second write in the same session is
   rejected, so the integration waits for the result before sending the next.
 - Volume (`0x00b1`), mute (`0x00b6`) and battery work as described above.

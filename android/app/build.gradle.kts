@@ -10,8 +10,8 @@ android {
         applicationId = "app.unitronbridge"
         minSdk = 33
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5-unitron2"
+        versionCode = 7
+        versionName = "0.1.5-unitron3"
     }
 
     buildTypes {

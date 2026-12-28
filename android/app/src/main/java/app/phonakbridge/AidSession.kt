@@ -22,7 +22,7 @@ private const val TAG = "AidSession"
 private const val RESPONSE_TIMEOUT = 5_000L
 // The aid ends the session after ~3 s without a request (myPhonak polls every 2 s).
 private const val KEEPALIVE_INTERVAL = 1_500L
-private const val BUSY = "myPhonak is using the hearing aids; close it to let the bridge in"
+private const val BUSY = "The Unitron app is using the hearing aid; close it to let the bridge in"
 
 /** A command from Home Assistant, as handed out in the webhook reply. */
 data class Command(
@@ -125,7 +125,7 @@ class AidSession(private val link: GattLink, private val scope: CoroutineScope) 
         // background; the aid then ignores ours (seen on the S26, 2026-10-10).
         val ready = withTimeoutOrNull(RESPONSE_TIMEOUT) { linkReady.await() }
         if (contended != null) throw AidException(BUSY)
-        ready ?: throw AidException("Hearing aid did not accept the session; is myPhonak running?")
+        ready ?: throw AidException("Hearing aid did not accept the session; is the Unitron app running?")
         // Same opening as myPhonak: identify plus its 0x005d handshake write.
         val (identify, _) = try {
             request(listOf(
@@ -133,7 +133,7 @@ class AidSession(private val link: GattLink, private val scope: CoroutineScope) 
                 P.OP_WRITE to P.writePayload(P.PARAM_HANDSHAKE, P.HANDSHAKE_VALUE),
             ))
         } catch (e: AidException) {
-            throw if (contended != null) e else AidException("${e.message}; is myPhonak running?", e)
+            throw if (contended != null) e else AidException("${e.message}; is the Unitron app running?", e)
         }
         if (identify.first != P.STATUS_OK) {
             throw AidException("Hearing aid refused the session (status ${identify.first})")

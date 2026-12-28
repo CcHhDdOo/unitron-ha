@@ -65,7 +65,7 @@ class MainActivity : Activity() {
             text = "Version ${BuildConfig.VERSION_NAME}"
             textSize = 12f
         })
-        label("1. Home Assistant webhook URL (shown when you add the Phonak integration)")
+        label("1. Home Assistant webhook URL (shown when you add the Unitron hearing aids integration)")
         val urlRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         url = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -81,9 +81,9 @@ class MainActivity : Activity() {
             }
         })
         column.addView(urlRow)
-        label("2. Right hearing aid (R-Phonak… or LE_R-…)")
+        label("2. Right hearing aid (LE_R-…, e.g. LE_R-Unitron …)")
         right = Spinner(this).also { column.addView(it) }
-        label("   Left hearing aid (L-Phonak… or LE_L-…)")
+        label("   Left hearing aid (LE_L-…, e.g. LE_L-Unitron …)")
         left = Spinner(this).also { column.addView(it) }
         label("Check in with Home Assistant every (seconds)")
         checkIn = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }.also { column.addView(it) }
@@ -182,7 +182,7 @@ class MainActivity : Activity() {
             }
             val guess = devices.indexOfFirst { it != null && it.address == saved }.takeIf { it >= 0 }
                 ?: devices.indexOfFirst { (it?.name ?: "").startsWith("LE_$side") }.takeIf { it >= 0 }
-                ?: devices.indexOfFirst { (it?.name ?: "").startsWith("$side-Phonak") }.takeIf { it >= 0 }
+                ?: devices.indexOfFirst { (it?.name ?: "").let { n -> n.startsWith("$side-Phonak") || n.startsWith("$side-Unitron") } }.takeIf { it >= 0 }
                 ?: 0
             spinner.setSelection(guess)
         }
