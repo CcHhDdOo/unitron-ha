@@ -101,8 +101,8 @@ then add it to `PROGRAM_NAMES` and restart Home Assistant. Issues or pull
 requests with other fittings are welcome.
 
 ## Tested with
-- One **Unitron Moxi** rechargeable hearing aid (left ear only, charged in the
-  Unitron Charger RIC S), fitted by an audiologist; it reports model code
+- One **Unitron Moxi S-R** hearing aid (Smile platform, rechargeable, left ear
+  only, charged in the Unitron Charger RIC S), fitted by an audiologist; it reports model code
   `067-6592` and firmware `1.0.8.0` over Bluetooth
 - Google Pixel 9a with GrapheneOS
 - Unitron Remote Plus app
